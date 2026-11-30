@@ -106,6 +106,74 @@ The Pi sits on the Trusted VLAN with a static DHCP reservation, so its address n
 - **SSH:** key-only login, password and root login off, 3 attempts per connection, only my own user allowed.
 - **Plex port forward:** the only forward on the firewall. It accepts TCP 32400 from the home Wi-Fi (Deco) subnet only and sends it to the Pi.
 
+## Media Request & Automation Stack
+
+A self-hosted media request and automation environment deployed on a
+Raspberry Pi 5 using Docker Compose.
+
+The stack integrates Seerr, Radarr, Prowlarr, qBittorrent, Gluetun and
+Plex to provide an automated media management workflow. Download-related
+services are configured to use a Proton VPN connection through Gluetun,
+while application data, downloads and the media library are stored on a
+dedicated external drive.
+
+### Services
+
+  -----------------------------------------------------------------------
+  Service                             Purpose
+  ----------------------------------- -----------------------------------
+  Seerr                               Provides the interface for
+                                      submitting media requests
+
+  Radarr                              Manages movie requests, downloads
+                                      and library organisation
+
+  Prowlarr                            Manages indexers and synchronises
+                                      them with Radarr
+
+  qBittorrent                         Handles downloads through the VPN
+                                      network
+
+  Gluetun                             Provides the Proton VPN connection
+                                      and network firewall
+
+  FlareSolverr                        Assists with indexers that require
+                                      Cloudflare challenge handling
+
+  Plex                                Provides access to the organised
+                                      media library
+  -----------------------------------------------------------------------
+
+### Workflow
+
+1.  Users submit requests through Seerr.
+2.  Radarr manages the request and searches for a suitable release using
+    indexers managed by Prowlarr.
+3.  qBittorrent downloads the selected release through Gluetun and
+    Proton VPN.
+4.  Radarr manages the completed download and imports it into the movie
+    library.
+5.  Plex scans the library and makes available media accessible to
+    users.
+
+### Security and Infrastructure
+
+-   Deployed on a Raspberry Pi 5 using Docker Compose.
+-   Download-related services share Gluetun's network namespace to route
+    their traffic through the VPN.
+-   qBittorrent is configured to bind to the VPN interface (`tun0`).
+-   Application data is stored on a dedicated 1.8 TB ext4 drive mounted
+    at `/mnt/movies/`, reducing unnecessary writes to the Raspberry Pi's
+    SD card.
+-   Docker containers use restrictive security settings where compatible
+    with their requirements.
+-   Service access is integrated with the homelab's segmented network.
+
+For the detailed architecture, storage layout, Docker networking, VPN
+configuration, security controls, troubleshooting and further testing,
+see the **[Media Stack Documentation](docs/media-stack.md)**.
+
+
 ## Proxmox and the lab
 
 - **Host:** Proxmox VE 9 on the second EliteDesk, in the Management zone with a fixed address. Its bridge is VLAN-aware, so each VM is tagged onto a VLAN from its network settings.
