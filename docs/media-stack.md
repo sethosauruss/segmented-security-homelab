@@ -81,38 +81,6 @@ require Cloudflare challenge handling.
 
 Ports shown are the configured service ports; actual access depends on the Docker and host network configuration.
 
-## Storage Configuration
-
-A dedicated 1.8 TB drive is formatted with ext4 and mounted at:
-
-``` text
-/mnt/movies/
-```
-
-The main directory structure is:
-
-``` text
-/mnt/movies/
-├── appdata/
-│   ├── seerr/
-│   ├── radarr/
-│   ├── prowlarr/
-│   ├── qbittorrent/
-│   ├── gluetun/
-│   └── ...
-├── downloads/
-└── HDD_Movies/
-```
-
-Application configuration and database files are stored on the external
-drive under `/mnt/movies/appdata/`. This reduces unnecessary writes to
-the Raspberry Pi's SD card and keeps service data together.
-
-The downloads directory is used by qBittorrent, while the movie library
-directory is used by Radarr and Plex. Docker volume mappings and
-permissions must remain consistent so that Radarr can access completed
-downloads and import them into the library.
-
 ## VPN and Network Security
 
 ### Gluetun and Proton VPN
