@@ -141,19 +141,6 @@ dedicated external drive.
 5.  Plex scans the library and makes available media accessible to
     users.
 
-### Security and Infrastructure
-
--   Deployed on a Raspberry Pi 5 using Docker Compose.
--   Download-related services share Gluetun's network namespace to route
-    their traffic through the VPN.
--   qBittorrent is configured to bind to the VPN interface (`tun0`).
--   Application data is stored on a dedicated 1.8 TB ext4 drive mounted
-    at `/mnt/movies/`, reducing unnecessary writes to the Raspberry Pi's
-    SD card.
--   Docker containers use restrictive security settings where compatible
-    with their requirements.
--   Service access is integrated with the homelab's segmented network.
-
 For the detailed architecture, storage layout, Docker networking, VPN
 configuration, security controls, troubleshooting and further testing,
 see the **[Media Stack Documentation](docs/media-stack.md)**.
