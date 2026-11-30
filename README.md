@@ -161,8 +161,8 @@ see the **[Media Stack Documentation](docs/media-stack.md)**.
 - [`docs/network-security.md`](docs/network-security.md): threat model, zones, switch/patch panel, firewall rules, DNS, remote access and hardening by host
 - [`docs/testing-and-gaps.md`](docs/testing-and-gaps.md): isolation test results, known gaps and lessons
 - [`docs/dvwa-pentest.md`](docs/dvwa-pentest.md): DVWA target setup and the attack log (brute force so far, more to come)
-- [`docs/parts-list.md`](docs/parts-list.md): media request automation
-- [`docs/media-stack.md`](docs/media-stack.md): everything I bought for the build
+- [`docs/media-stack.md`](docs/media-stack.md): media request automation
+- [`docs/parts-list.md`](docs/parts-list.md): everything I bought for the build
 
 ## What it demonstrates
 
