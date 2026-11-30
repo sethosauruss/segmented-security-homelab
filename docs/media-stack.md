@@ -69,18 +69,17 @@ require Cloudflare challenge handling.
 
 ## Services
 
-  Service        Purpose                                    Web interface / port
-  -------------- ---------------------------------------- ----------------------
-  Seerr          Media request interface                                  `5055`
-  Radarr         Movie management and automation                          `7878`
-  Prowlarr       Indexer management and synchronisation                   `9696`
-  qBittorrent    Download client                                          `8080`
-  Gluetun        VPN gateway and network firewall              Container network
-  FlareSolverr   Cloudflare challenge handling                            `8191`
-  Plex           Media library and playback                   Plex-managed ports
+| Service | Purpose | Web interface / port |
+|---|---|---|
+| Seerr | Media request interface | `5055` |
+| Radarr | Movie management and automation | `7878` |
+| Prowlarr | Indexer management and synchronisation | `9696` |
+| qBittorrent | Download client | `8080` |
+| Gluetun | VPN gateway and network firewall | Container network |
+| FlareSolverr | Cloudflare challenge handling | `8191` |
+| Plex | Media library and playback | Plex-managed ports |
 
-Ports shown are the configured service ports; actual access depends on
-the Docker and host network configuration.
+Ports shown are the configured service ports; actual access depends on the Docker and host network configuration.
 
 ## Storage Configuration
 
