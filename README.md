@@ -119,30 +119,15 @@ dedicated external drive.
 
 ### Services
 
-  -----------------------------------------------------------------------
-  Service                             Purpose
-  ----------------------------------- -----------------------------------
-  Seerr                               Provides the interface for
-                                      submitting media requests
-
-  Radarr                              Manages movie requests, downloads
-                                      and library organisation
-
-  Prowlarr                            Manages indexers and synchronises
-                                      them with Radarr
-
-  qBittorrent                         Handles downloads through the VPN
-                                      network
-
-  Gluetun                             Provides the Proton VPN connection
-                                      and network firewall
-
-  FlareSolverr                        Assists with indexers that require
-                                      Cloudflare challenge handling
-
-  Plex                                Provides access to the organised
-                                      media library
-  -----------------------------------------------------------------------
+| Service | Purpose |
+|---|---|
+| Seerr | Provides the interface for submitting media requests |
+| Radarr | Manages movie requests, downloads and library organisation |
+| Prowlarr | Manages indexers and synchronises them with Radarr |
+| qBittorrent | Handles downloads through the VPN network |
+| Gluetun | Provides the Proton VPN connection and network firewall |
+| FlareSolverr | Assists with indexers that require Cloudflare challenge handling |
+| Plex | Provides access to the organised media library |
 
 ### Workflow
 
