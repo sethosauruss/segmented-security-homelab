@@ -18,6 +18,7 @@ I tested each zone from a laptop on a test switch port, then retested the Lab fr
 | From the DVWA VM: reach Proxmox and pfSense | Blocked | Pass (timeout) |
 | From the DVWA VM: reach the internet | Works | Pass |
 | From Kali: reach the DVWA web app (same VLAN) | Works, by design | Pass |
+| After moving Kali to `pve2`: Lab address, DVWA on `pve` reachable, Management blocked | As before | Pass |
 | Proxmox SSH: key login | Works | Pass |
 | Proxmox SSH: forced password login | Refused | Pass (`Permission denied (publickey)`) |
 | Switch audit: each port's VLAN membership matches the design | Match | Fixed two leftovers (Proxmox port in VLAN 1, test port in Management), then Pass |
@@ -33,10 +34,13 @@ Note: Management also blocks ping to everything, because the `PRIVATE_NETS` bloc
 - **Trusted is allow-all.** It is the most trusted zone, but a compromised device there could reach everything. Outbound limits may follow.
 - **Lab VMs can reach the internet.** The vulnerable DVWA VM could make outbound connections. A tighter rule, or a separate attack-only network, may follow.
 - **Trusted can start connections into the Lab.** That is intended, because I work on the lab from my PC, but a compromised PC could reach the lab.
-- **Same-VLAN VMs trust each other.** Kali and DVWA talk directly across the Proxmox bridge without passing through the firewall.
+- **Same-VLAN VMs trust each other.** Kali and DVWA talk directly without passing through the firewall. Now that they are on different hosts, that traffic crosses the switch on VLAN 20, but the firewall still never sees it.
 - **The switch's web page uses plain HTTP.** The TL-SG108E has no HTTPS, and its page is reachable from Trusted through the firewall, so its login could be sniffed by a compromised device on the path.
-- **Port 6 is an open VLAN 1 port.** It is the recovery port. Physical access is out of scope, but I leave it unplugged.
+- **Port 7 is an open VLAN 1 port.** It is the recovery port (it moved from port 6 when `pve2` took that port). Physical access is out of scope, but I leave it unplugged.
 - **Proxmox web login has no second factor yet.** Two-factor on the root login is planned.
+- **`pve2` SSH isn't hardened yet.** It needs the same key-only drop-in file and both-way test as `pve`.
+- **The cluster has no QDevice.** With two votes, it loses quorum while either node is off.
+- **The 1TB drive in `pve` isn't Proxmox storage yet.** It is installed but not in `storage.cfg`, so no backups can go to it.
 - **Uptime Kuma is published on all of the Pi's interfaces.** Only the Trusted VLAN can reach it, but binding it to one address is planned.
 - **pfSense is on 2.7.2.** An upgrade is planned at a quiet time, after saving a configuration backup.
 - **No detection yet.** Wazuh is planned to collect logs from the Lab.
