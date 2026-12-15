@@ -79,7 +79,7 @@ The "private networks" rule uses one alias (`PRIVATE_NETS`: 10.0.0.0/8, 172.16.0
 |------|------|
 | 2 × HP EliteDesk 800 G3 Mini (i5-6500T, 8GB, 256GB) | Firewall and Proxmox host |
 | TP-Link TL-SG108E | VLAN switch |
-| Raspberry Pi 5 (4GB) | Plex, Samba, Uptime Kuma, Tailscale, Vaultwarden |
+| Raspberry Pi 5 (4GB) | Plex, Samba, Uptime Kuma, Tailscale, Vaultwarden, media request and automation stack |
 | JetKVM | Remote console and BIOS access, on the Management VLAN |
 | Tecmojo 6U 10" rack + 12-port patch panel + brush panels | Enclosure and cable management |
 
@@ -104,14 +104,14 @@ The Pi sits on the Trusted VLAN with a static DHCP reservation, so its address n
 - **Vaultwarden:** self-hosted password manager in Docker. It listens on localhost only and is published to my Tailscale network over HTTPS with `tailscale serve`. Sign-ups are off. A nightly script makes an encrypted backup (SQLite `.backup`, then GPG AES-256), and I restore-tested it into a throwaway container before putting real passwords in.
 - **Uptime Kuma:** checks pfSense, the Deco, internet reachability, DNS, Plex, Samba and Proxmox every minute. Its data lives on the drive instead of the SD card to avoid wear.
 - **SSH:** key-only login, password and root login off, 3 attempts per connection, only my own user allowed.
-- **Plex port forward:** the only forward on the firewall. It accepts TCP 32400 from the home Wi-Fi (Deco) subnet only and sends it to the Pi.
+- **Port forwards:** the firewall has two, both accepting traffic only from the home Wi-Fi (Deco) subnet: Plex (TCP 32400) and Seerr (TCP 5055), each sent to the Pi.
 
 ## Media Request & Automation Stack
 
 A self-hosted media request and automation environment deployed on a
 Raspberry Pi 5 using Docker Compose.
 
-The stack integrates Seerr, Radarr, Prowlarr, qBittorrent, Gluetun and
+The stack integrates Seerr, Radarr, Sonarr, Prowlarr, qBittorrent, Gluetun and
 Plex to provide an automated media management workflow. Download-related
 services are configured to use a Proton VPN connection through Gluetun,
 while application data, downloads and the media library are stored on a
@@ -123,7 +123,8 @@ dedicated external drive.
 |---|---|
 | Seerr | Provides the interface for submitting media requests |
 | Radarr | Manages movie requests, downloads and library organisation |
-| Prowlarr | Manages indexers and synchronises them with Radarr |
+| Sonarr | Manages TV show requests, downloads and library organisation |
+| Prowlarr | Manages indexers and synchronises them with Radarr and Sonarr |
 | qBittorrent | Handles downloads through the VPN network |
 | Gluetun | Provides the Proton VPN connection and network firewall |
 | FlareSolverr | Assists with indexers that require Cloudflare challenge handling |
@@ -132,12 +133,12 @@ dedicated external drive.
 ### Workflow
 
 1.  Users submit requests through Seerr.
-2.  Radarr manages the request and searches for a suitable release using
-    indexers managed by Prowlarr.
+2.  Radarr (movies) or Sonarr (TV) manages the request and searches for a
+    suitable release using indexers managed by Prowlarr.
 3.  qBittorrent downloads the selected release through Gluetun and
     Proton VPN.
-4.  Radarr manages the completed download and imports it into the movie
-    library.
+4.  Radarr or Sonarr manages the completed download and imports it into the
+    movie or TV library.
 5.  Plex scans the library and makes available media accessible to
     users.
 

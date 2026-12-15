@@ -23,6 +23,7 @@ I tested each zone from a laptop on a test switch port, then retested the Lab fr
 | Switch audit: each port's VLAN membership matches the design | Match | Fixed two leftovers (Proxmox port in VLAN 1, test port in Management), then Pass |
 | Vaultwarden backup restored into a clean container | Data intact | Pass |
 | Pi reboot: drive, Docker, Plex and Samba return on their own | Yes | Pass |
+| Unplanned Pi reboot: VPN media stack (Gluetun and the services behind it) returns on its own | No | Fail. Gluetun crash-looped and its dependents stayed down; recovered by recreating them. See [`media-stack.md`](media-stack.md) |
 
 Note: Management also blocks ping to everything, because the `PRIVATE_NETS` block comes before any pass rule. That is intended.
 
@@ -40,10 +41,13 @@ Note: Management also blocks ping to everything, because the `PRIVATE_NETS` bloc
 - **pfSense is on 2.7.2.** An upgrade is planned at a quiet time, after saving a configuration backup.
 - **No detection yet.** Wazuh is planned to collect logs from the Lab.
 - **Backups are on the Pi's drive only.** Copies to another machine are planned.
-- **Plex forward** exposes TCP 32400 to the Deco subnet. It is limited by source, but it is still a service on the Pi reachable from Wi-Fi devices.
+- **Plex and Seerr forwards** expose TCP 32400 and TCP 5055 to the Deco subnet. They are limited by source, but they are still services on the Pi reachable from Wi-Fi devices.
+- **The VPN media stack doesn't survive a reboot on its own.** Gluetun can start before the network is ready, and the containers sharing its network don't recover. One Compose project with health-checked `depends_on` is planned.
+- **Uptime Kuma doesn't watch the media stack.** It was down for about 32 hours before I noticed. Monitors for each service are planned.
 
 ## Lessons
 
 - Change one variable at a time, and test before blaming the software.
 - The error code tells you which layer is at fault (`REFUSED` pointed at Unbound, not the firewall).
 - Read a verification error before bypassing it, and keep any exception as narrow as it can be.
+- A restart policy only restarts a container. It can't fix a container that depends on another container's network: after recreating Gluetun, recreate everything that uses its network.
