@@ -13,7 +13,7 @@ All prices in AUD. Where I bought each part is listed so the build can be reprod
 | Tecmojo Cat6 patch cables, 0.25 m, 12-pack, white | 1 | Amazon AU | $17.99 |
 | Tecmojo Cat6 patch cables, 0.5 m, 12-pack, white | 1 | Amazon AU | $20.99 |
 | HP EliteDesk 800 G3 Mini, i5-6500T / 8GB / 256GB (refurbished) | 2 | eBay AU | $189.95 each |
-| HP EliteDesk 800 G3 DM 35W, i5-7500T / 32GB / 256GB NVMe (second Proxmox host) | 1 | Not recorded | $250.00 |
+| HP EliteDesk 800 G3 Mini 35W, i5-7500T / 32GB (2 × 16GB Corsair Vengeance) / 256GB M.2 (second Proxmox host) | 1 | Not recorded | $250.00 |
 | Jackson 6-way switched, surge-protected power board | 1 | JB Hi-Fi | $31.96 RRP |
 | Lexar Silver Plus 64GB microSD (A2, V30) for the Pi | 1 | JB Hi-Fi | $59.00 RRP |
 

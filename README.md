@@ -47,7 +47,7 @@ A 6U rack-mounted homelab built to learn network segmentation, firewalling and m
 | 2 | Raspberry Pi 5 shelf |
 | 1 | Spare |
 
-The second Proxmox host (`pve2`, an EliteDesk 800 G3 DM) has been added to the rack. Its final slot is still to be confirmed.
+The second Proxmox host (`pve2`, an EliteDesk 800 G3 Mini 35W) has been added to the rack. Its final slot is still to be confirmed.
 
 The power board sits at the bottom or back. Power bricks are strapped at the back and the media drive is stuck to the rear.
 
@@ -84,7 +84,7 @@ The "private networks" rule uses one alias (`PRIVATE_NETS`: 10.0.0.0/8, 172.16.0
 | Part | Role |
 |------|------|
 | 2 × HP EliteDesk 800 G3 Mini (i5-6500T, 256GB) | Firewall (8GB) and main Proxmox host `pve` (16GB) |
-| HP EliteDesk 800 G3 DM 35W (i5-7500T, 32GB, 256GB NVMe) | Second Proxmox host `pve2` |
+| HP EliteDesk 800 G3 Mini 35W (i5-7500T, 32GB as 2 × 16GB Corsair Vengeance, 256GB M.2) | Second Proxmox host `pve2`. A free 2.5" SATA bay leaves room for a storage SSD |
 | TP-Link TL-SG108E | VLAN switch |
 | Raspberry Pi 5 (4GB) | Plex, Samba, Uptime Kuma, Tailscale, Vaultwarden, media request and automation stack |
 | JetKVM | Remote console and BIOS access, on the Management VLAN |
