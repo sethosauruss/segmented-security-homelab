@@ -41,13 +41,13 @@ A 6U rack-mounted homelab built to learn network segmentation, firewalling and m
 | U | Device |
 |---|--------|
 | 6 | HP EliteDesk 800 G3 Mini, pfSense firewall |
-| 5 | HP EliteDesk 800 G3 Mini, Proxmox host |
-| 4 | Patch panel (0.5U) + brush panel (0.5U) |
-| 3 | TP-Link TL-SG108E switch + JetKVM (custom 3D-printed 1U plate) |
-| 2 | Raspberry Pi 5 shelf |
-| 1 | Spare |
+| 5 | HP EliteDesk 800 G3 Mini, Proxmox host `pve` |
+| 4 | HP EliteDesk 800 G3 Mini 35W, Proxmox host `pve2` |
+| 3 | Patch panel (0.5U) + brush panel (0.5U) |
+| 2 | TP-Link TL-SG108E switch + JetKVM (custom 3D-printed 1U plate) |
+| 1 | Raspberry Pi 5 shelf |
 
-The second Proxmox host (`pve2`, an EliteDesk 800 G3 Mini 35W) has been added to the rack. Its final slot is still to be confirmed.
+Adding `pve2` in U4 moved everything below it down one slot, so the rack is now full.
 
 The power board sits at the bottom or back. Power bricks are strapped at the back and the media drive is stuck to the rear.
 
