@@ -92,7 +92,9 @@ pfSense evaluates rules top to bottom and the first match wins. A zone with no m
 ### Inbound from the internet
 
 - No port forwards from the internet. The WAN is a private address behind the Deco.
-- The only forward on the firewall is **Plex**: TCP 32400 from the home Wi-Fi subnet (Deco side) to the Pi. It is source-restricted, so it does not accept traffic from anywhere else.
+- There are two forwards on the firewall, both on the WAN interface and both source-restricted to the home Wi-Fi subnet (Deco side), so they do not accept traffic from anywhere else:
+  - **Plex:** TCP 32400 to the Pi.
+  - **Seerr:** TCP 5055 to the Pi ("Allow Deco Wi-Fi to Seerr"). Wi-Fi devices reach it at pfSense's WAN address. See [`media-stack.md`](media-stack.md).
 
 ## DNS
 
