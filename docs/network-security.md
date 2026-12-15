@@ -33,8 +33,8 @@ Out of scope: physical access to the rack, and the home Wi-Fi devices behind the
 | 3 | Proxmox host | 99 (Management) untagged, 20 (Lab) tagged |
 | 4 | Raspberry Pi 5 | 10 (Trusted), untagged |
 | 5 | JetKVM | 99 (Management), untagged |
-| 6 | Recovery port | 1 (LAN) untagged, my way back in if a VLAN change locks me out |
-| 7 | Test port | Parked in VLAN 999 (no routing). Moved into a zone VLAN to test it, then back |
+| 6 | Second Proxmox host (`pve2`) | 99 (Management) untagged, 20 (Lab) tagged |
+| 7 | Recovery port | 1 (LAN) untagged, my way back in if a VLAN change locks me out |
 | 8 | My PC | 10 (Trusted), untagged |
 
 pfSense maps the WAN to `em0.2` and the LAN to `em0` (192.168.1.0/24). The internal VLANs run as tagged sub-interfaces on the same trunk.
@@ -51,7 +51,9 @@ Every device except the Pi goes through the 12-port patch panel. That way I can 
 
 Panel ports 5 to 11 are spare. The Pi plugs straight into switch port 4 from its shelf. VLAN membership belongs to the switch port, not the panel port, so a device must stay on its switch port or it lands on the wrong VLAN.
 
-The Proxmox host has its own switch port: Management (99) untagged and Lab (20) tagged. Its VLAN-aware bridge tags each VM onto the right VLAN, so one cable carries both the host and the lab VMs.
+Each Proxmox host has its own switch port (3 for `pve`, 6 for `pve2`): Management (99) untagged and Lab (20) tagged. Its VLAN-aware bridge tags each VM onto the right VLAN, so one cable carries both the host and the lab VMs.
+
+Adding `pve2` used up the last free port. Port 6 used to be the recovery port and port 7 the test port, so the recovery role moved to port 7 and there is no longer a spare test port.
 
 ## Firewall rules (pfSense)
 
@@ -75,7 +77,8 @@ pfSense evaluates rules top to bottom and the first match wins. A zone with no m
 | 2 | Block | `PRIVATE_NETS` | No lateral movement |
 | 3 | Pass | UDP 123 | Time sync |
 | 4 | Pass | TCP 443 | Updates over HTTPS |
-| 5 | Pass | TCP 80 from `192.168.99.10` to alias `PROXMOX_REPO` only | Exception, explained below |
+| 5 | Pass | TCP 80 from `192.168.99.10` (`pve`) to alias `PROXMOX_REPO` only | Exception, explained below |
+| 6 | Pass | TCP 80 from `192.168.99.102` (`pve2`) to alias `PROXMOX_REPO` only | Same exception, cloned for the second node |
 
 ### Trusted
 
@@ -86,7 +89,7 @@ pfSense evaluates rules top to bottom and the first match wins. A zone with no m
 
 - Proxmox's package CDN answered `download.proxmox.com` with a certificate for `enterprise.proxmox.com`, so `apt` over HTTPS failed with `certificate verify failed`.
 - I did not disable certificate checking. Packages and the repository index are signed with Proxmox's GPG key and `apt` verifies that signature, so HTTP is acceptable for this one source.
-- The rule is limited to a single source host and a single hostname alias on port 80. Everything else in Management remains HTTPS-only.
+- The rule is limited to a single source host and a single hostname alias on port 80. When `pve2` joined, I cloned it for that one extra address rather than widening it to the whole subnet. Everything else in Management remains HTTPS-only.
 - Review this if Proxmox fixes the certificate: switch the source back to HTTPS and delete the rule and alias.
 
 ### Inbound from the internet
@@ -129,17 +132,19 @@ pfSense evaluates rules top to bottom and the first match wins. A zone with no m
 - System fully updated.
 - SSH key-only. Drop-in file `/etc/ssh/sshd_config.d/00-hardening.conf` sets: `PasswordAuthentication no`, `KbdInteractiveAuthentication no`, `PermitRootLogin prohibit-password`, `MaxAuthTries 3`, `LoginGraceTime 30`, `X11Forwarding no`. Verified with `sshd -T` and by testing both a key login and a forced password login.
 - The change was applied with `reload`, with the JetKVM console open as a way back in.
+- `pve2` (`192.168.99.102`): same Management setup, VLAN-aware bridge and no-subscription repository. Debian sources use HTTPS and `apt` is forced to IPv4, since the network has no IPv6. SSH is not hardened yet: it still needs the same drop-in file and both-way test as `pve`.
+- The two nodes form the cluster `homelab`. There is no QDevice yet, so the cluster loses quorum while either node is off.
 
 ### Switch (TL-SG108E)
 
 - Each port is a member only of the VLANs it needs. I compare the 802.1Q table against the design after any change, because the firewall tests don't catch layer-2 leaks.
-- Proxmox (port 3) carries Management untagged and Lab tagged, and is not in VLAN 1. The JetKVM (port 5) is Management only. The Pi (port 4) and my PC (port 8) are Trusted only.
-- Unused and test ports are parked in VLAN 999 (`PARKED`), which has no firewall interface, so a device plugged in there can't reach any network.
-- Port 6 stays on VLAN 1 as a recovery port, in case a VLAN change locks me out of the switch's own page.
+- Proxmox (ports 3 and 6) carries Management untagged and Lab tagged, and is not in VLAN 1. The JetKVM (port 5) is Management only. The Pi (port 4) and my PC (port 8) are Trusted only.
+- VLAN 999 (`PARKED`) has no firewall interface, so a device plugged into a port there can't reach any network. Every port is in use now, but any port freed up later goes back into it.
+- Port 7 stays on VLAN 1 as a recovery port, in case a VLAN change locks me out of the switch's own page.
 - I save a switch config backup before VLAN changes, and keep it out of the repo.
 
 ### Lab VMs
 
-- Kali sits on the Lab VLAN with a `clean-install` snapshot to roll back after experiments.
-- Same-VLAN VMs talk directly across the Proxmox bridge without passing through the firewall, so VMs that must not trust each other should go on different VLANs.
+- Kali sits on the Lab VLAN, now on `pve2`. Its `clean-install` snapshot had to be deleted for the move, so a fresh baseline snapshot is worth taking.
+- Same-VLAN VMs talk directly without passing through the firewall (across the Proxmox bridge on one host, or through the switch between hosts), so VMs that must not trust each other should go on different VLANs.
 - The DVWA target VM and everything done to it is covered in `dvwa-pentest.md`.

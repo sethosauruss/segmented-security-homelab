@@ -1,6 +1,6 @@
 # Segmented Security Homelab
 
-A 6U rack-mounted homelab built to learn network segmentation, firewalling and monitoring on real hardware. It runs a pfSense firewall, a Proxmox host for attack and defence VMs, a VLAN-capable switch and a Raspberry Pi for services, with out-of-band management through a JetKVM.
+A 6U rack-mounted homelab built to learn network segmentation, firewalling and monitoring on real hardware. It runs a pfSense firewall, a two-node Proxmox cluster for attack and defence VMs, a VLAN-capable switch and a Raspberry Pi for services, with out-of-band management through a JetKVM.
 
 ![All the parts](docs/images/parts.jpg)
 
@@ -26,6 +26,10 @@ A 6U rack-mounted homelab built to learn network segmentation, firewalling and m
 | My PC moved onto the Trusted VLAN | Done |
 | JetKVM moved to the Management VLAN | Done, Lab isolation tested |
 | Proxmox on the Management VLAN, updates working | Done |
+| Main Proxmox host RAM upgraded to 16GB | Done |
+| Second Proxmox host (`pve2`) on the Management VLAN, updates working | Done |
+| Two-node Proxmox cluster `homelab` (pve + pve2) | Done (no QDevice yet) |
+| Kali migrated to `pve2`, Lab checks rerun | Done |
 | Proxmox SSH hardened (key-only, tested both ways) | Done |
 | Kali VM in the Lab (VLAN 20), isolation tested | Done |
 | DVWA target VM in the Lab, isolation tested | Done |
@@ -42,6 +46,8 @@ A 6U rack-mounted homelab built to learn network segmentation, firewalling and m
 | 3 | TP-Link TL-SG108E switch + JetKVM (custom 3D-printed 1U plate) |
 | 2 | Raspberry Pi 5 shelf |
 | 1 | Spare |
+
+The second Proxmox host (`pve2`, an EliteDesk 800 G3 Mini 35W) has been added to the rack. Its final slot is still to be confirmed.
 
 The power board sits at the bottom or back. Power bricks are strapped at the back and the media drive is stuck to the rear.
 
@@ -64,7 +70,7 @@ Each zone is default-deny. pfSense reads rules top to bottom and the first match
 | Zone | Rules, in order |
 |------|-----------------|
 | IoT, Lab | Allow DNS to pfSense, block everything to private networks, allow the rest (internet only) |
-| Management | Allow DNS, block private networks, allow NTP (UDP 123) and HTTPS (TCP 443) out, plus one narrow exception: TCP 80 from the Proxmox host to a single hostname (see problem 5) |
+| Management | Allow DNS, block private networks, allow NTP (UDP 123) and HTTPS (TCP 443) out, plus one narrow exception: TCP 80 from the two Proxmox hosts to a single hostname (see problem 5) |
 | Trusted | Allow all. Nothing in other zones can start a connection back in |
 
 The "private networks" rule uses one alias (`PRIVATE_NETS`: 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16), so it's edited in one place. I tested each zone from a laptop on the test port: the internet works, and ping to other zones and to the firewall's own address fails.
@@ -77,7 +83,8 @@ The "private networks" rule uses one alias (`PRIVATE_NETS`: 10.0.0.0/8, 172.16.0
 
 | Part | Role |
 |------|------|
-| 2 × HP EliteDesk 800 G3 Mini (i5-6500T, 8GB, 256GB) | Firewall and Proxmox host |
+| 2 × HP EliteDesk 800 G3 Mini (i5-6500T, 256GB) | Firewall (8GB) and main Proxmox host `pve` (16GB) |
+| HP EliteDesk 800 G3 Mini 35W (i5-7500T, 32GB as 2 × 16GB Corsair Vengeance, 256GB M.2) | Second Proxmox host `pve2`. A free 2.5" SATA bay leaves room for a storage SSD |
 | TP-Link TL-SG108E | VLAN switch |
 | Raspberry Pi 5 (4GB) | Plex, Samba, Uptime Kuma, Tailscale, Vaultwarden, media request and automation stack |
 | JetKVM | Remote console and BIOS access, on the Management VLAN |
@@ -86,10 +93,10 @@ The "private networks" rule uses one alias (`PRIVATE_NETS`: 10.0.0.0/8, 172.16.0
 ## Software
 
 - **Firewall:** pfSense (routing, NAT, rules, VLAN interfaces)
-- **Hypervisor:** Proxmox VE 9 (Kali and DVWA running; a SIEM planned)
+- **Hypervisor:** Proxmox VE 9, two nodes in the cluster `homelab` (DVWA on `pve`, Kali on `pve2`; a SIEM planned)
 - **Pi:** Raspberry Pi OS Lite (64-bit), Docker Compose, Plex, Samba, Vaultwarden, Uptime Kuma
 - **Remote access:** Tailscale to reach the Pi's services, nothing exposed to the internet. A subnet router with ACLs is planned.
-- **Planned:** Wazuh for detection, 16GB RAM upgrade for Proxmox
+- **Planned:** Wazuh for detection, a QDevice so the cluster keeps quorum with one node off
 
 ## Services on the Pi
 
@@ -149,13 +156,14 @@ see the **[Media Stack Documentation](docs/media-stack.md)**.
 
 ## Proxmox and the lab
 
-- **Host:** Proxmox VE 9 on the second EliteDesk, in the Management zone with a fixed address. Its bridge is VLAN-aware, so each VM is tagged onto a VLAN from its network settings.
-- **Kali VM:** installed from the official ISO, which Proxmox verified against its SHA-256 checksum. It has 2 cores, 4 GB RAM and a 40 GB disk, sits on the Lab VLAN, and runs the QEMU guest agent. I took a `clean-install` snapshot so I can roll back after experiments.
+- **Hosts:** two Proxmox VE 9 nodes in the Management zone with fixed addresses: `pve` (`192.168.99.10`, switch port 3) and `pve2` (`192.168.99.102`, switch port 6). Both bridges are VLAN-aware, so each VM is tagged onto a VLAN from its network settings.
+- **Cluster:** the two nodes form the cluster `homelab`, so both are managed from one web interface and VMs can move between them. With only two votes, the cluster loses quorum whenever one node is off. A QDevice (a small third voter, possibly on the Pi) is planned to fix that.
+- **Kali VM:** installed from the official ISO, which Proxmox verified against its SHA-256 checksum. It has 2 cores, 4 GB RAM and a 40 GB disk, sits on the Lab VLAN, and runs the QEMU guest agent. It now runs on `pve2`. Moving a VM with local disks meant deleting its `clean-install` snapshot first, because LVM-thin disks with snapshots can't be migrated. After the move I reran the checks: it gets a Lab address, reaches DVWA on the other host, and Management stays blocked.
 - **Isolation test from Kali:** the internet and DNS work. The firewall's own address, the Pi (Trusted), the Proxmox web interface (Management) and the Deco all time out. A VM in the Lab can reach the internet but nothing in my real network.
-- **Updates:** Debian's repositories use HTTPS. Proxmox's free repository needed a narrow exception, documented in `docs/network-security.md`.
-- **SSH:** key-only. Password and keyboard-interactive login are off, root can only log in with a key, and there are 3 attempts per connection. I tested both halves: the key works, and a forced password attempt gets `Permission denied (publickey)` with no prompt.
+- **Updates:** Debian's repositories use HTTPS. Proxmox's free repository needed a narrow exception, documented in `docs/network-security.md`. Each node needs its own copy of that rule, since it is limited by source address.
+- **SSH (`pve`):** key-only. Password and keyboard-interactive login are off, root can only log in with a key, and there are 3 attempts per connection. I tested both halves: the key works, and a forced password attempt gets `Permission denied (publickey)` with no prompt. `pve2` has not been hardened yet.
 - **DVWA target:** a Debian 13 VM (2 GB RAM, 20 GB disk, no desktop) on the Lab VLAN, running Apache, PHP and MariaDB. The database listens on localhost only. I took `clean-install` and `dvwa-ready` snapshots so I can roll back after attacks.
-- **Lab tests:** from the DVWA VM, Proxmox and pfSense time out while the internet works. Kali can reach DVWA across the Lab VLAN, which is intended. From Kali, the JetKVM (Management) times out.
+- **Lab tests:** from the DVWA VM, Proxmox and pfSense time out while the internet works. Kali can reach DVWA across the Lab VLAN, which is intended, including now that they run on different hosts. From Kali, the JetKVM (Management) times out.
 
 ## Docs
 
